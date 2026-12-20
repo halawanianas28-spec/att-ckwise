@@ -132,6 +132,18 @@ php artisan serve
 
 > ملاحظة: لا تشغّل `npm run build` أثناء عمل `npm run dev`، لأن ذلك قد يفسد خادم التطوير.
 
+## النشر (Deployment)
+
+مزامنة D3FEND مجدولة يومياً الساعة 03:00، لكن Laravel لا يشغّل الجدولة وحده. في بيئة الإنتاج أضف هذا السطر إلى cron:
+
+```sh
+* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+لتشغيل الجدولة محلياً: `php artisan schedule:work`. وللتأكد من المهام المسجلة: `php artisan schedule:list`.
+
+> اترك `FRONTEND_DIST_PATH` غير معرّف في `.env` ليستخدم Laravel المسار الافتراضي. إذا عرّفته فاستخدم مساراً كاملاً، لأن المسار النسبي يسبب خطأ 503.
+
 ## الاختبارات
 
 ```sh
