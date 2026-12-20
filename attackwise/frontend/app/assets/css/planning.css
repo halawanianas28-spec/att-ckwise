@@ -259,24 +259,6 @@
   margin: auto;
   padding: 20px 16px;
 }
-.wise-planning .defense-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.wise-planning .defense-stats article {
-  border-radius: 12px;
-  padding: 12px 16px;
-}
-.wise-planning .defense-stats small {
-  font-size: 11px;
-  display: block;
-}
-.wise-planning .defense-stats strong {
-  font-size: 24px;
-  display: block;
-}
 .wise-planning .success {
   color: var(--success);
 }
@@ -400,52 +382,6 @@
 }
 .wise-planning .mitigation small {
   font-size: 10px;
-}
-.wise-planning .status-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.wise-planning .status-picker button {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 4px 10px;
-  color: var(--muted-foreground);
-}
-.wise-planning .status-picker aw-icon {
-  width: 13px;
-  height: 13px;
-}
-.wise-planning .status-picker .active[data-status=full] {
-  color: var(--success);
-  border-color: var(--success);
-  background: color-mix(in oklab, var(--success) 20%, transparent);
-}
-.wise-planning .status-picker .active[data-status=partial] {
-  color: var(--warning);
-  border-color: var(--warning);
-  background: color-mix(in oklab, var(--warning) 20%, transparent);
-}
-.wise-planning .status-picker .active[data-status=none] {
-  color: var(--danger);
-  border-color: var(--danger);
-  background: color-mix(in oklab, var(--danger) 20%, transparent);
-}
-.wise-planning .custom-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 20px 0 8px;
-  gap: 8px;
-}
-.wise-planning .custom-heading h3 {
-  margin: 0;
-}
-.wise-planning .custom-heading button {
-  color: var(--primary);
-  border-color: color-mix(in oklab, var(--primary) 50%, transparent);
-  font-size: 12px;
 }
 .wise-planning .mitigation.custom {
   border-color: color-mix(in oklab, var(--violet) 40%, transparent);
@@ -735,9 +671,6 @@
 .wise-planning .empty-state button {
   margin-top: 24px;
 }
-.wise-planning .color-blind .chart-track > div {
-  background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(0, 0, 0, 0.2666666667) 5px 7px);
-}
 @media (max-width: 1023px) {
   .wise-planning .defense-grid, .wise-planning .report-grid {
     grid-template-columns: 1fr;
@@ -793,9 +726,6 @@
   }
   .wise-planning .report-heading button {
     font-size: 12px;
-  }
-  .wise-planning .defense-stats article {
-    padding: 12px;
   }
   .wise-planning .status {
     font-size: 10px;
@@ -1085,16 +1015,6 @@
   margin-right: 30px;
   padding-top: 5px;
 }
-.wise-planning .color-blind .technique-card.selected:not([data-risk=missing]) {
-  border-width: 2px;
-}
-.wise-planning .color-blind .technique-card[data-risk=medium] {
-  border-style: dashed;
-}
-.wise-planning .color-blind .technique-card[data-risk=high] {
-  border-style: double;
-  border-width: 4px;
-}
 @media (max-width: 1023px) {
   .wise-planning .defense-grid .attack-list {
     position: static;
@@ -1195,32 +1115,6 @@
   accent-color: var(--primary);
   margin-top: 4px;
 }
-.wise-planning .formula-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  border-radius: 12px;
-  padding: 16px;
-  margin: 16px 0;
-}
-.wise-planning .formula-toolbar label {
-  display: grid;
-  gap: 6px;
-  font-size: 12px;
-  min-width: 260px;
-}
-.wise-planning .formula-toolbar code {
-  font: 16px var(--aw-mono);
-  color: var(--primary);
-  background: var(--secondary);
-  padding: 12px 18px;
-  border-radius: 8px;
-}
-.wise-planning .formula-toolbar > span {
-  font-size: 11px;
-  color: var(--muted-foreground);
-}
 .wise-planning .chart-description {
   font-size: 11px;
   color: var(--muted-foreground);
@@ -1283,13 +1177,6 @@
   max-height: calc(100dvh - 160px);
 }
 @media (max-width: 600px) {
-  .wise-planning .formula-toolbar label {
-    min-width: 0;
-    width: 100%;
-  }
-  .wise-planning .formula-toolbar select {
-    width: 100%;
-  }
   .wise-planning .score-drawer:has(.defense-links) {
     max-height: calc(100dvh - 180px);
   }
@@ -1425,20 +1312,8 @@
   font-size: 13px;
   color: var(--foreground);
 }
-.wise-planning .formula-toolbar select {
-  max-width: 100%;
-}
 
 /* Formula expression box next to the formula picker */
-.wise-planning .formula-toolbar .formula-expression {
-  flex: 1;
-  min-width: 260px;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
 /* Defenses always visible in the report table (no collapse) */
 .wise-planning .report-defenses {
   display: grid;
