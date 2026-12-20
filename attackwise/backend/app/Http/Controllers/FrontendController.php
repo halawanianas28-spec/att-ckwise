@@ -6,7 +6,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mime\MimeTypes;
 
 /**
- * Serves the built Angular frontend so it shares an origin with the API.
+ * Serves the built Nuxt frontend so it shares an origin with the API.
  * Files outside the build directory and dotfiles are never served.
  */
 final class FrontendController extends Controller

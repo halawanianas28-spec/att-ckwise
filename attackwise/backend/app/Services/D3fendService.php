@@ -410,7 +410,7 @@ final class D3fendService
         return ['defenses' => [], 'attacks' => [], 'relations' => [], 'rejected' => 0, 'conflicts' => 0];
     }
 
-    /** Same validation and de-duplication rules as scripts/import-d3fend.mjs. */
+    /** Validates rows and merges duplicates. */
     private function accumulate(array &$acc, array $rows): void
     {
         foreach ($rows as $row) {
