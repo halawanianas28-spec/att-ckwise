@@ -1,5 +1,5 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
-import { saveAs } from "file-saver";
+import { saveAs } from "./download";
 type Lang = 'ar' | 'en';
 
 export interface ReportInput {

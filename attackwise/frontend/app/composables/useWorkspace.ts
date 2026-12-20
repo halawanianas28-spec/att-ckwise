@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue';
-import { saveAs } from 'file-saver';
+import { saveAs } from '~/utils/download';
 import { type Plan, type PlanView, PlanFileError, newPlan, parsePlan, parsePlanFile, serializePlan } from '~/utils/plan-file';
 import { type SavedPlan, listPlans, migrateLegacyDraft, removePlan, savePlan } from '~/utils/plan-storage';
 

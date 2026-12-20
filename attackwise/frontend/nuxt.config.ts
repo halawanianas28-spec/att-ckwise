@@ -9,7 +9,6 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'ATT&CKWISE',
-      htmlAttrs: { lang: 'ar', dir: 'rtl' },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -37,6 +36,14 @@ export default defineNuxtConfig({
       // Relative: the app is served by Laravel next to the API. Override with NUXT_PUBLIC_API_BASE.
       apiBase: '/api/v1',
     },
+  },
+
+  vite: {
+    // One Vue instance only. A stale dependency cache can otherwise load Vue twice in `npm run dev`,
+    // which silently breaks every v-model (selects and inputs stop responding).
+    resolve: { dedupe: ['vue'] },
+    // CommonJS libraries must be pre-bundled so their named exports work in dev.
+    optimizeDeps: { include: ['docx'] },
   },
 
   nitro: {

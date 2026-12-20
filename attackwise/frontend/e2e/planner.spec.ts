@@ -22,7 +22,7 @@ test.describe('in English', () => {
     await expect(page.getByText('T1999')).toHaveCount(0);
   });
 
-  test('full plan: scores, ATT&CK + D3FEND defenses and all three risk formulas', async ({ page }) => {
+  test('full plan: scores, ATT&CK + D3FEND defenses, Attack − Defense and Defense − Attack', async ({ page }) => {
     await createPlan(page);
     await page.locator('.technique-card', { hasText: 'T1566' }).locator('.technique-select').click();
     await saveScore(page, 8);
@@ -44,20 +44,101 @@ test.describe('in English', () => {
     await expect(page.locator('.attack-list button', { hasText: 'T1566' }).locator('.status')).toHaveText('Defense selected');
 
     await page.locator('.reference-nav button').nth(2).click();
-    const formula = page.locator('.formula-toolbar select');
-    // strongest: 8 − max(6, 4) = 2 → index 20
+    const formula = page.locator('.formula-bar select');
+    // Attack − Defense (default): 8 − max(6, 4) = 2 → index 20
+    await expect(formula).toHaveValue('attackMinusDefense');
     await expect(page.locator('.gauge strong')).toHaveText('20');
     await expect(page.locator('td.combined-defense')).toHaveText('6');
     await expect(page.locator('td.formula-result')).toHaveText('2');
-    // average: 8 − 5 = 3 → index 30
-    await formula.selectOption('average');
-    await expect(page.locator('.gauge strong')).toHaveText('30');
-    await expect(page.locator('td.formula-result')).toHaveText('3');
-    // sum: 8 − 10 = −2 → shown as −2, index uses max(0, −2) = 0
-    await formula.selectOption('sum');
+    await expect(page.locator('.formula-status')).toHaveText('Low remaining risk');
+    // Defense − Attack: 6 − 8 = −2; same remaining risk, so same index, status and colour
+    await formula.selectOption('defenseMinusAttack');
     await expect(page.locator('td.formula-result')).toHaveText('-2');
+    await expect(page.locator('.gauge strong')).toHaveText('20');
+    await expect(page.locator('.formula-status')).toHaveText('Low remaining risk');
+    await expect(page.locator('.chart-description')).toContainText('Higher is better');
+    await expect(page.locator('td.formula-result')).toHaveCSS('color', await page.locator('.formula-status').evaluate((e) => getComputedStyle(e).color));
+    // Lower the attack below the strongest defense: 5 → Attack − Defense = −1, Defense − Attack = 1, both fully covered
+    await page.locator('.report-table td button.score-link').last().click();
+    await saveScore(page, 5);
+    await expect(page.locator('td.formula-result')).toHaveText('1');
+    await expect(page.locator('.formula-status')).toHaveText('Defense score meets attack');
     await expect(page.locator('.gauge strong')).toHaveText('0');
     await expect(page.locator('.gauge-counts strong.success')).toHaveText('1');
+    await formula.selectOption('attackMinusDefense');
+    await expect(page.locator('td.formula-result')).toHaveText('-1');
+    await expect(page.locator('.gauge strong')).toHaveText('0');
+  });
+
+  test('protection formulas, importance weights and implementation levels', async ({ page }) => {
+    // A = 8; M1017 (User Training) D = 6; D3FEND Network Traffic Filtering D = 4.
+    await createPlan(page);
+    await page.locator('.technique-card', { hasText: 'T1566' }).locator('.technique-select').click();
+    await saveScore(page, 8);
+    await page.locator('.floating-bottom button.primary').click();
+    await page.locator('.attack-list button', { hasText: 'T1566' }).click();
+    await page.locator('article.mitigation', { hasText: 'M1017' }).locator('.choose-defense').click();
+    await saveScore(page, 6);
+    await page.locator('article.mitigation', { hasText: 'Network Traffic Filtering' }).locator('.choose-defense').click();
+    await saveScore(page, 4);
+    await page.locator('.reference-nav button').nth(2).click();
+
+    const formula = page.locator('.formula-bar select');
+    const result = page.locator('td.formula-result');
+    const defense = page.locator('td.combined-defense');
+    const training = page.locator('.report-defenses p', { hasText: 'M1017' });
+    const ntf = page.locator('.report-defenses p', { hasText: 'Network Traffic Filtering' });
+
+    await expect(formula.locator('option')).toHaveCount(9);
+    await expect(formula.locator('option').nth(0)).toHaveText('Attack − Defense');
+    await expect(formula.locator('option').nth(1)).toHaveText('Defense − Attack');
+
+    await formula.selectOption('proportional'); // 8 × (1 − 6/10)
+    await expect(page.locator('.formula-hint')).toContainText('removes 60%');
+    await expect(result).toHaveText('3.2');
+    await expect(page.locator('.gauge strong')).toHaveText('32');
+
+    await formula.selectOption('cumulative'); // 8 × 0.4 × 0.6
+    await expect(result).toHaveText('1.92');
+    await expect(defense).toHaveText('7.6');
+
+    await formula.selectOption('meanProtection'); // 8 × (1 − 5/10)
+    await expect(result).toHaveText('4');
+
+    await formula.selectOption('weakest'); // 8 × (1 − 4/10)
+    await expect(result).toHaveText('4.8');
+
+    await formula.selectOption('weighted'); // equal weights → mean 5
+    await expect(page.locator('.formula-setting select')).toHaveCount(0); // weights only, no implementation
+    await expect(result).toHaveText('4');
+    await training.locator('.formula-setting input').fill('3');
+    await training.locator('.formula-setting input').blur(); // (3·6 + 1·4) / 4 = 5.5 → 8 × 0.45
+    await expect(result).toHaveText('3.6');
+    await training.locator('.formula-setting input').fill('11');
+    await training.locator('.formula-setting input').blur(); // out of range → reverts
+    await expect(training.locator('.formula-setting input')).toHaveValue('3');
+    await expect(result).toHaveText('3.6');
+
+    await formula.selectOption('implementation');
+    await expect(page.locator('.formula-setting input')).toHaveCount(0); // implementation only, no weights
+    await expect(training.locator('.formula-setting select')).toHaveValue('full'); // default implementation = full
+    await expect(result).toHaveText('3.2'); // max(6·1, 4·1) = 6 → 8 × 0.4
+    await training.locator('.formula-setting select').selectOption('full');
+    await ntf.locator('.formula-setting select').selectOption('partial'); // max(6·1, 4·0.5) = 6
+    await expect(result).toHaveText('3.2');
+    await training.locator('.formula-setting select').selectOption('none'); // max(0, 2) = 2 → 8 × 0.8
+    await expect(result).toHaveText('6.4');
+    await expect(page.locator('.report-defenses p')).toHaveCount(2); // "not implemented" keeps the defense listed
+
+    await formula.selectOption('weightedImplementation'); // (3·6·0 + 1·4·0.5) / 4 = 0.5 → 8 × 0.95
+    await expect(result).toHaveText('7.6');
+
+    // Weights, implementation levels and the chosen formula survive a reload.
+    await page.reload();
+    await page.locator('.saved-plan-open').first().click();
+    await page.locator('.reference-nav button').nth(2).click();
+    await expect(formula).toHaveValue('weightedImplementation');
+    await expect(result).toHaveText('7.6');
   });
 
   test('missing scores leave the report Not Rated', async ({ page }) => {
@@ -66,7 +147,8 @@ test.describe('in English', () => {
     await page.locator('.score-drawer').getByRole('button', { name: 'Skip for now' }).click();
     await page.locator('.reference-nav button').nth(2).click();
     await expect(page.locator('.gauge strong')).toHaveText('—');
-    await expect(page.locator('td.formula-result')).toHaveText('Not Rated');
+    await expect(page.locator('td.formula-result')).toContainText('Not Rated');
+    await expect(page.locator('td.formula-result .not-rated-reason')).toHaveText('Score the attack');
     await expect(page.locator('.gauge-counts strong.warning')).toHaveText('1');
   });
 
@@ -228,8 +310,8 @@ test('Arabic is the default and the language toggle switches direction', async (
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.wise-create h2')).toHaveText('إنشاء خطة تهديد جديدة');
-  await page.getByRole('button', { name: 'Language' }).click();
+  await page.getByRole('button', { name: 'اللغة' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.wise-create h2')).toHaveText('Create New Threat Plan');
+  await expect(page.locator('.wise-create h2')).toHaveText('Create new threat plan');
 });

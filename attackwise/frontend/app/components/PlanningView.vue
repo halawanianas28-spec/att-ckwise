@@ -12,7 +12,7 @@ provide(PlannerKey, p);
 
 <template>
   <div class="wise-planning">
-    <section class="planner" :class="{ 'color-blind': p.colorBlind }">
+    <section class="planner">
       <AttackStep v-if="plan.view === 'attack'" />
 
       <section v-if="plan.view === 'final' && !p.attacks.length" class="empty-state">

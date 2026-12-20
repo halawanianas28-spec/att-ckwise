@@ -673,3 +673,196 @@ html[data-attackwise-theme=ember] .attackwise .wise-create input:focus {
   color: var(--primary-foreground);
   stroke: currentColor;
 }
+/* ---- Brand logo ---- */
+.attackwise .wise-brand .brand-logo {
+  width: 28px;
+  height: auto;
+  display: block;
+}
+.attackwise .wise-brand strong {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.attackwise .wise-brand .brand-wise {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+/* ---- Home page ---- */
+.attackwise.is-home {
+  background: var(--background);
+}
+.attackwise .wise-home {
+  display: block;
+  max-width: 1250px;
+  margin: 72px auto 0;
+  padding: 0 28px;
+}
+.attackwise .wise-home .home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  gap: 80px;
+  align-items: start;
+}
+.attackwise .wise-home h1 {
+  font-size: clamp(34px, 3.6vw, 50px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.attackwise .wise-home .wise-tagline {
+  margin-top: 16px;
+  max-width: 620px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.attackwise .wise-home .wise-saved-plans {
+  margin-top: 48px;
+}
+.attackwise .wise-home .wise-saved-plans h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.attackwise .wise-home .wise-saved-plans p {
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.attackwise .wise-home .wise-saved-plans ul {
+  gap: 10px;
+  max-height: 420px;
+}
+.attackwise .wise-home .wise-saved-plans li {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  align-items: center;
+  gap: 0;
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-open {
+  border: 0;
+  padding: 14px 18px;
+  gap: 4px;
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-open strong {
+  font-size: 16px;
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-open small {
+  font-size: 12px;
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-delete {
+  border: 0;
+  width: 48px;
+  background: transparent;
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-delete aw-icon {
+  width: 16px;
+  height: 16px;
+}
+.attackwise .wise-home .wise-create {
+  grid-column: auto;
+  grid-row: auto;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.attackwise .wise-home .wise-create h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+}
+.attackwise .wise-home .wise-create .create-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.attackwise .wise-home .wise-create label {
+  margin: 26px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.attackwise .wise-home .wise-create input {
+  padding: 14px 16px;
+  font-size: 15px;
+  border-radius: 10px;
+  background: transparent;
+}
+.attackwise .wise-home .enterprise-only {
+  margin: 16px 0 0;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.attackwise .wise-home .wise-primary {
+  margin-top: 18px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 10px;
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--primary-foreground);
+}
+.attackwise .wise-home .wise-primary:hover {
+  background: color-mix(in oklab, var(--primary) 85%, white);
+}
+.attackwise .wise-home .wise-import {
+  margin-top: 12px;
+  padding: 13px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.attackwise .wise-home .wise-workflow-preview {
+  grid-column: auto;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  margin-top: 72px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+}
+.attackwise .wise-home .wise-workflow-preview article {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.attackwise .wise-home .wise-workflow-preview h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.attackwise .wise-home .wise-workflow-preview p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.attackwise.is-home .wise-attribution {
+  margin-top: 64px;
+  padding-bottom: 32px;
+}
+@media (max-width: 900px) {
+  .attackwise .wise-home { margin-top: 32px; padding: 0 16px; }
+  .attackwise .wise-home .home-grid { grid-template-columns: 1fr; gap: 32px; }
+  .attackwise .wise-home .wise-workflow-preview { grid-template-columns: 1fr; gap: 24px; }
+}
+
+/* Saved plan card lights up on hover / press / keyboard focus */
+.attackwise .wise-home .wise-saved-plans li {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+.attackwise .wise-home .wise-saved-plans li:hover,
+.attackwise .wise-home .wise-saved-plans li:has(.saved-plan-open:focus-visible) {
+  border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent), 0 0 22px color-mix(in oklab, var(--primary) 25%, transparent);
+}
+.attackwise .wise-home .wise-saved-plans li:has(.saved-plan-open:active) {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 16%, var(--card));
+  box-shadow: 0 0 0 1px var(--primary), 0 0 30px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+.attackwise .wise-home .wise-saved-plans .saved-plan-open:hover:not(:disabled),
+.attackwise .wise-home .wise-saved-plans .saved-plan-open:focus-visible {
+  background: transparent;
+  outline: none;
+}

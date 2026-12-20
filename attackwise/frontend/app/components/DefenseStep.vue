@@ -11,7 +11,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
     <div class="defense-grid">
       <nav class="attack-list" :aria-label="ui.tr('Selected attacks', 'الهجمات المحددة')">
         <button class="glass" :class="{ active: !p.researchAttack }" @click="p.researchAttack = ''">
-          <strong>{{ ui.tr('All mitigations', 'كل أنواع الميتيجيشن') }}</strong>
+          <strong>{{ ui.tr('All mitigations', 'كل الدفاعات') }}</strong>
           <small>{{ ui.tr('Browse all official and custom defenses', 'استعرض جميع الدفاعات الرسمية والمخصصة') }}</small>
         </button>
         <button v-for="t in p.attacks" :key="t.id" class="glass" :class="{ active: p.researchAttack === t.attackID }" @click="p.researchAttack = t.attackID">
@@ -28,7 +28,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
         <div class="details-heading">
           <div>
             <span class="technique-id" dir="ltr">{{ p.defenseContext?.attackID || 'MITRE ATT&CK' }}</span>
-            <h2>{{ p.defenseContext ? ui.name(p.defenseContext) : ui.tr('All mitigations', 'كل أنواع الميتيجيشن') }}</h2>
+            <h2>{{ p.defenseContext ? ui.name(p.defenseContext) : ui.tr('All mitigations', 'كل الدفاعات') }}</h2>
             <p class="selection-note">
               {{ ui.tr('Choose the defenses for your plan. Selection does not imply deployment.', 'اختر الدفاعات لخطة العمل. الاختيار لا يعني أن الدفاع مطبّق فعلياً.') }}
             </p>
@@ -41,11 +41,11 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
             <AwIcon name="search" />
             <input
               v-model="p.defenseSearch"
-              :aria-label="ui.tr('Search mitigations', 'البحث عن الميتيجيشن')"
-              :placeholder="ui.tr('Search name or mitigation ID…', 'ابحث بالاسم أو معرف الميتيجيشن…')"
+              :aria-label="ui.tr('Search mitigations', 'البحث عن الدفاعات')"
+              :placeholder="ui.tr('Search name or mitigation ID…', 'ابحث بالاسم أو معرّف الدفاع…')"
             />
           </label>
-          <select v-model="p.defenseFilter" :aria-label="ui.tr('Mitigation filter', 'فلترة الميتيجيشن')">
+          <select v-model="p.defenseFilter" :aria-label="ui.tr('Mitigation filter', 'فلترة الدفاعات')">
             <option value="All">{{ ui.tr('All types', 'كل الأنواع') }}</option>
             <option value="Official">MITRE ATT&amp;CK</option>
             <option value="D3FEND">MITRE D3FEND</option>
@@ -55,7 +55,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
         </div>
 
         <form v-if="p.showCustom" class="custom-editor" @submit.prevent="p.saveCustom()">
-          <h3>{{ p.customEditing ? ui.tr('Edit custom mitigation', 'تعديل ميتيجيشن مخصص') : ui.tr('Custom mitigation', 'ميتيجيشن مخصص') }}</h3>
+          <h3>{{ p.customEditing ? ui.tr('Edit custom mitigation', 'تعديل دفاع مخصص') : ui.tr('Custom mitigation', 'دفاع مخصص') }}</h3>
           <label>{{ ui.tr('Defense name', 'اسم الدفاع') }}<input id="custom-name" v-model="p.customName" name="customName" required maxlength="200" /></label>
           <fieldset class="custom-attacks">
             <legend>{{ ui.tr('Related attacks', 'الهجمات المرتبطة') }}</legend>
@@ -79,7 +79,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
           <button type="button" @click="p.showCustom = false">{{ ui.tr('Cancel', 'إلغاء') }}</button>
         </form>
 
-        <p class="results-count">{{ p.defenseCatalog.length }} {{ ui.tr('mitigations', 'ميتيجيشن') }}</p>
+        <p class="results-count">{{ p.defenseCatalog.length }} {{ ui.tr('mitigations', 'دفاع') }}</p>
         <p v-if="p.d3fendNote" class="d3fend-empty" role="status">{{ p.d3fendNote }}</p>
 
         <article
@@ -91,7 +91,7 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
           :data-source="m.source"
         >
           <div class="mitigation-title">
-            <span class="mitigation-id" dir="ltr">{{ m.attackID }}</span>
+            <span class="mitigation-id" dir="ltr">{{ m.source === 'custom' ? ui.tr('Custom', 'مخصص') : m.attackID }}</span>
             <strong>{{ ui.name(m) }}</strong>
             <span class="source-badge" :data-source="m.source">{{ p.sourceLabel(m) }}</span>
             <button class="choose-defense" :aria-pressed="p.chosenForContext(m)" @click="p.chooseDefense(m)">
@@ -104,20 +104,20 @@ const checked = (event: Event) => (event.target as HTMLInputElement).checked;
           <p>
             {{
               m.description
-                ? p.plainDescription(m.description).slice(0, 280)
+                ? ui.desc(m.attackID, p.plainDescription(m.description).slice(0, 280))
                 : m.source === 'd3fend'
                   ? ui.tr('No description in the D3FEND data.', 'لا يوجد وصف في بيانات D3FEND.')
                   : ''
             }}
           </p>
           <small v-if="m.source === 'd3fend'">
-            {{ ui.tr('D3FEND tactic: ', 'تكتيك D3FEND: ') }}<span dir="ltr">{{ m.d3fendTactic || ui.tr('not specified', 'غير محدد') }}</span>
+            {{ ui.tr('D3FEND tactic: ', 'تكتيك D3FEND: ') }}<span>{{ m.d3fendTactic ? ui.d3Tactic(m.d3fendTactic) : ui.tr('not specified', 'غير محدد') }}</span>
           </small>
           <p v-if="m.mappings.length" class="related-attacks">
             {{ ui.tr('Related attacks: ', 'الهجمات المرتبطة: ') }}{{ p.relatedNames(m) }}
             <template v-for="(link, i) in m.mappings" :key="i">
-              <small>{{ link.attack.attackID }} · {{ link.source }}</small>
-              <small v-for="(e, j) in link.evidence ?? []" :key="j" class="d3fend-evidence" dir="ltr">{{ p.evidenceText(e) }}</small>
+              <small>{{ link.attack.attackID }} · {{ ui.source(link.source) }}</small>
+              <small v-for="(e, j) in link.evidence ?? []" :key="j" class="d3fend-evidence">{{ p.evidenceText(e) }}</small>
             </template>
           </p>
           <div v-if="m.source === 'custom'" class="custom-actions">

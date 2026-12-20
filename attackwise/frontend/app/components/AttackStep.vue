@@ -23,7 +23,7 @@ const ui = useUi();
         :aria-pressed="p.tacticFilter === t.shortname"
         @click="p.tacticFilter = t.shortname"
       >
-        <AwIcon name="target" />{{ ui.name(t) }}<b v-if="p.selectedInTactic(t.shortname)">{{ p.selectedInTactic(t.shortname) }}</b>
+        {{ ui.name(t) }}<b v-if="p.selectedInTactic(t.shortname)">{{ p.selectedInTactic(t.shortname) }}</b>
       </button>
     </div>
 
@@ -31,7 +31,6 @@ const ui = useUi();
       <section v-for="t in p.displayedTactics" :key="t.id" class="tactic-column" :data-tactic="t.shortname">
         <header class="glass tactic-heading">
           <div>
-            <AwIcon name="target" />
             <span>{{ p.tacticCount(t.shortname) }}</span>
           </div>
           <h2>{{ ui.name(t) }}</h2>
@@ -52,7 +51,7 @@ const ui = useUi();
               <strong>{{ ui.name(item) }}</strong>
               <small v-if="ui.lang === 'ar'" dir="ltr">{{ item.name }}</small>
               <span class="platforms">
-                <span v-for="platform in item.platforms.slice(0, 3)" :key="platform" dir="ltr">{{ platform }}</span>
+                <span v-for="platform in item.platforms.slice(0, 3)" :key="platform">{{ ui.platform(platform) }}</span>
               </span>
             </button>
             <div class="card-options">

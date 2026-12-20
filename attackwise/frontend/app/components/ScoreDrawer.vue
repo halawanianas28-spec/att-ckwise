@@ -14,8 +14,12 @@ const onSlider = (event: Event) => (p.draft = Number((event.target as HTMLInputE
       <button :aria-label="ui.tr('Close scoring panel', 'إغلاق لوحة التقييم')" @click="p.editor = null"><AwIcon name="close" /></button>
     </div>
     <span class="technique-id" dir="ltr">{{ p.editorCode }}</span>
-    <h2 id="score-title">{{ p.editor.name }}</h2>
-    <p>{{ p.plainDescription(p.editorDescription).slice(0, 300) }}</p>
+    <h2 id="score-title">{{ ui.name({ name: p.editor.name, attackID: p.editorCode || '' }) }}</h2>
+    <p v-if="ui.lang !== 'ar' || ui.hasDesc(p.editorCode)">{{ ui.desc(p.editorCode, p.plainDescription(p.editorDescription).slice(0, 300)) }}</p>
+    <template v-else-if="p.editorDescription">
+      <small class="original-note">{{ ui.tr('', 'الوصف الرسمي من MITRE (متوفر بالإنجليزية فقط):') }}</small>
+      <p lang="en" dir="ltr">{{ p.plainDescription(p.editorDescription).slice(0, 300) }}</p>
+    </template>
 
     <form @submit.prevent="p.saveScore()">
       <label for="scenario-score">
@@ -25,7 +29,7 @@ const onSlider = (event: Event) => (p.draft = Number((event.target as HTMLInputE
       <input
         type="range"
         name="slider"
-        :aria-label="p.editor.defense ? 'Defense score slider' : 'Attack score slider'"
+        :aria-label="p.editor.defense ? ui.tr('Defense score slider', 'شريط درجة الدفاع') : ui.tr('Attack score slider', 'شريط درجة الهجوم')"
         min="0"
         max="10"
         step="1"

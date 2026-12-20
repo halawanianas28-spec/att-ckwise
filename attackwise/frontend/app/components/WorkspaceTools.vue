@@ -9,7 +9,7 @@ const onSelect = (event: Event) => (workspace.activeId = (event.target as HTMLSe
     <span>{{ active.name }}</span>
     <button @click="goHome()">{{ ui.tr('New plan', 'خطة جديدة') }}</button>
     <button @click="openUploadPrompt()">{{ ui.tr('Open plan', 'فتح خطة') }}</button>
-    <select aria-label="Plan" :value="active.id" @change="onSelect">
+    <select :aria-label="ui.tr('Plan', 'الخطة')" :value="active.id" @change="onSelect">
       <option v-for="plan in workspace.plans" :key="plan.id" :value="plan.id">{{ plan.name }}</option>
     </select>
   </div>

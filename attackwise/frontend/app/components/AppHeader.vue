@@ -20,11 +20,11 @@ const onTheme = (event: Event) => ui.setTheme((event.target as HTMLSelectElement
   <header class="wise-header">
     <div class="reference-header">
       <a class="wise-brand" href="#" @click.prevent="goHome()">
-        <span class="brand-icon"><AwIcon name="shield" /></span>
-        <strong dir="ltr">ATT&amp;CKWISE</strong>
-        <span class="matrix-version" dir="ltr">Enterprise Matrix {{ version }}</span>
+        <img class="brand-logo" src="/logo-mark.png" alt="" width="28" height="31" />
+        <strong dir="ltr">ATT&amp;CK<span class="brand-wise">WISE</span></strong>
+        <span class="matrix-version" dir="ltr">{{ ui.tr('Enterprise Matrix', 'مصفوفة المؤسسات') }} {{ version }}</span>
       </a>
-      <nav v-if="active" class="reference-nav" aria-label="Plan views">
+      <nav v-if="active" class="reference-nav" :aria-label="ui.tr('Plan views', 'مراحل الخطة')">
         <button
           v-for="(step, i) in steps"
           :key="step.view"
@@ -46,7 +46,7 @@ const onTheme = (event: Event) => ui.setTheme((event.target as HTMLSelectElement
           <input v-model="ui.search" :aria-label="ui.tr('Search techniques', 'البحث عن التقنيات')" :placeholder="ui.tr('Search T1566, phishing…', 'ابحث T1566، تصيد…')" />
         </label>
         <span v-if="active" class="selected-pill">{{ selectedCount }} {{ ui.tr('Selected', 'محدد') }}</span>
-        <button aria-label="Language" @click="ui.toggle()">{{ ui.lang === 'ar' ? 'EN' : 'ع' }}</button>
+        <button :aria-label="ui.tr('Language', 'اللغة')" @click="ui.toggle()">{{ ui.lang === 'ar' ? 'EN' : 'ع' }}</button>
         <button v-if="active && active.view !== 'final'" class="reference-primary" :disabled="!selectedCount" @click="nextStep()">
           {{ ui.tr('Next Step', 'الخطوة التالية') }}<AwIcon name="arrow" />
         </button>

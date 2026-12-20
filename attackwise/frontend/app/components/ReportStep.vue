@@ -25,27 +25,30 @@ const onFormula = () => p.changed();
     </header>
     <p role="status">{{ p.exportMessage }}</p>
 
-    <div class="formula-toolbar glass">
-      <label>
-        {{ ui.tr('Risk formula', 'معادلة الخطر') }}
-        <select v-model="p.plan.state.riskFormula" :aria-label="ui.tr('Risk formula', 'معادلة الخطر')" @change="onFormula">
-          <option value="strongest">{{ ui.tr('Attack − strongest defense', 'الهجوم − أعلى سكور دفاع') }}</option>
-          <option value="average">{{ ui.tr('Attack − average defense', 'الهجوم − متوسط سكورات الدفاع') }}</option>
-          <option value="sum">{{ ui.tr('Attack − sum of defenses', 'الهجوم − مجموع سكورات الدفاع') }}</option>
+    <div class="formula-bar glass">
+      <div class="formula-row">
+        <label for="risk-formula">{{ ui.tr('Risk formula', 'معادلة الخطر') }}</label>
+        <select id="risk-formula" v-model="p.plan.state.riskFormula" @change="onFormula">
+          <option v-for="(formula, id) in p.riskFormulas" :key="id" :value="id">{{ ui.tr(formula.en, formula.ar) }}</option>
         </select>
-      </label>
-      <code dir="ltr">{{ p.formulaText }}</code>
-      <span>{{ ui.tr('Updates the chart, table and export', 'يحدّث الرسم والجدول والتصدير') }}</span>
+        <code class="formula-expression" dir="ltr">{{ p.formulaText }}</code>
+      </div>
+      <p class="formula-hint">{{ p.formulaHint }}</p>
+      <p class="report-method">
+        {{
+          ui.tr(
+            'A = attack score, D = score of each selected defense linked to it (0–10). No defense counts as 0. The risk index and colours always show the remaining risk.',
+            'A = درجة الهجوم، D = درجة كل دفاع مختار مرتبط به (0–10). عدم وجود دفاع يُحسب 0. مؤشر الخطر والألوان تعرض دائماً الخطر المتبقي.',
+          )
+        }}
+        <span v-if="p.formulaUsesWeights" class="method-line">
+          {{ ui.tr('w = importance of each defense (1–10, default 1), set in the table.', 'w = أهمية كل دفاع (1–10، الافتراضي 1)، تُحدَّد في الجدول.') }}
+        </span>
+        <span v-if="p.formulaUsesImplementation" class="method-line">
+          {{ ui.tr('C = implementation (full 1, partial 0.5, none 0; default full), set in the table.', 'C = درجة التطبيق (كامل 1، جزئي 0.5، غير مطبق 0؛ الافتراضي كامل)، تُحدَّد في الجدول.') }}
+        </span>
+      </p>
     </div>
-    <p class="report-method">
-      {{
-        ui.tr(
-          'A = attack score; D = scores of selected, linked defenses. No selected defense means D = 0; any missing score leaves the result Not Rated. Negative results mean defense exceeds attack in this model. The 0–100 risk index averages max(0, result) × 10 and requires every attack to be rated.',
-          'A = سكور الهجوم؛ D = سكورات الدفاعات المختارة المرتبطة. دون دفاع مختار تكون D = 0؛ وأي سكور مفقود يجعل النتيجة غير مقيّمة. النتيجة السالبة تعني تفوق سكور الدفاع في هذا النموذج. مؤشر الخطر 0–100 هو متوسط max(0, النتيجة) × 10 ويحتاج تقييم كل الهجمات.',
-        )
-      }}
-    </p>
-
     <div class="report-grid">
       <section class="glass coverage-gauge">
         <div class="gauge">
@@ -77,7 +80,7 @@ const onFormula = () => p.changed();
         <div class="gauge-counts">
           <div>
             <strong class="success">{{ p.fullyMitigated }}</strong>
-            <small>{{ ui.tr('Result ≤ 0', 'النتيجة ≤ 0') }}</small>
+            <small>{{ ui.tr('No remaining risk', 'لا خطر متبقٍ') }}</small>
           </div>
           <div>
             <strong class="warning">{{ p.unscoredAttacks }}</strong>
@@ -91,8 +94,10 @@ const onFormula = () => p.changed();
       </section>
 
       <section class="glass tactic-chart">
-        <h2>{{ ui.tr('Attack − defense by tactic', 'الهجوم − الدفاع حسب التكتيك') }}</h2>
-        <p class="chart-description">{{ ui.tr('Mean formula result per tactic. Lower is better.', 'متوسط نتيجة المعادلة لكل تكتيك. الأقل أفضل.') }}</p>
+        <h2>{{ ui.tr('Formula result by tactic', 'نتيجة المعادلة حسب التكتيك') }}</h2>
+        <p class="chart-description">
+          {{ p.formulaHigherIsBetter ? ui.tr('Mean formula result per tactic. Higher is better.', 'متوسط نتيجة المعادلة لكل تكتيك. الأعلى أفضل.') : ui.tr('Mean formula result per tactic. Lower is better.', 'متوسط نتيجة المعادلة لكل تكتيك. الأقل أفضل.') }}
+        </p>
         <div class="chart-plot" :style="{ minHeight: Math.max(220, p.scoredTactics.length * 72) + 'px' }" dir="ltr">
           <div class="chart-gridlines" aria-hidden="true"></div>
           <div
@@ -115,14 +120,14 @@ const onFormula = () => p.changed();
               <div
                 v-if="t.result !== null"
                 class="signed-bar"
-                :style="{ left: p.chartPosition(Math.min(0, t.result)) + '%', width: p.chartWidth(t.result) + '%', background: p.resultTone(t.result) }"
+                :style="{ left: p.chartPosition(Math.min(0, t.result)) + '%', width: p.chartWidth(t.result) + '%', background: p.resultToneFor(t.result) }"
               ></div>
               <span v-if="t.result === null" class="unrated-bar">{{ notRated }}</span>
               <span v-if="t.result !== null" class="result-number">{{ t.result }}</span>
             </div>
             <div v-if="p.chartHover === i" :id="'tactic-tooltip-' + i" class="chart-tooltip glass" role="tooltip" :dir="ui.lang === 'ar' ? 'rtl' : 'ltr'">
               <strong>{{ t.name }}</strong>
-              <span dir="ltr">{{ p.formulaText }}</span>
+              <span>{{ p.formulaName }}</span>
               <span>{{ ui.tr('Result', 'النتيجة') }}: {{ t.result === null ? notRated : t.result }}</span>
               <span>{{ ui.tr('Unrated attacks', 'هجمات غير مقيّمة') }}: {{ t.incomplete }}</span>
               <span>{{ ui.tr('Attacks', 'الهجمات') }}: {{ t.total }}</span>
@@ -155,23 +160,36 @@ const onFormula = () => p.changed();
             <td>{{ ui.name(t) }}</td>
             <td>{{ p.tacticNames(t) }}</td>
             <td>
-              <span class="status formula-status" :style="{ color: p.resultTone(p.calculation(t).result) }">{{ p.resultLabel(t) }}</span>
+              <span class="status formula-status" :style="{ color: p.resultToneFor(p.calculation(t).result) }">{{ p.resultLabel(t) }}</span>
             </td>
             <td>
-              <details>
-                <summary>{{ p.selectedMappedDefenses(t).length }}</summary>
+              <div class="report-defenses">
+                <span v-if="!p.selectedMappedDefenses(t).length" class="no-defense">—</span>
                 <p v-for="m in p.selectedMappedDefenses(t)" :key="m.id" :data-source="m.source">
-                  {{ m.attackID }} {{ ui.name(m) }} <small class="defense-source">{{ p.sourceLabel(m) }}</small>
+                  {{ m.source === 'custom' ? ui.tr('Custom', 'مخصص') : m.attackID }} {{ ui.name(m) }} <small class="defense-source">{{ p.sourceLabel(m) }}</small>
                   <button class="score-link" @click="p.edit(m.id, m.name, true)">{{ p.defenseScoreText(p.plan.state.defenseScores[m.id]) }}</button>
+                  <label v-if="p.formulaUsesWeights" class="formula-setting">
+                    {{ ui.tr('Importance (1–10)', 'الأهمية (1–10)') }}
+                    <input type="number" min="1" max="10" step="1" required :value="p.plan.state.defenseWeights[m.id] ?? 1" @change="p.setDefenseWeight(m.id, $event)" />
+                  </label>
+                  <label v-if="p.formulaUsesImplementation" class="formula-setting">
+                    {{ ui.tr('Implementation', 'درجة التطبيق') }}
+                    <select :aria-label="ui.tr('Implementation for ', 'درجة التطبيق للدفاع ') + ui.name(m)" :value="p.plan.state.ratings[t.attackID]?.[m.id] ?? 'full'" @change="p.setImplementation(t.attackID, m.id, $event)">
+                      <option value="full">{{ ui.tr('Full (1)', 'كامل (1)') }}</option>
+                      <option value="partial">{{ ui.tr('Partial (0.5)', 'جزئي (0.5)') }}</option>
+                      <option value="none">{{ ui.tr('Not implemented (0)', 'غير مطبق (0)') }}</option>
+                    </select>
+                  </label>
                 </p>
-              </details>
+              </div>
             </td>
             <td>
               <button class="score-link" @click="p.edit(t.attackID, t.name, false)">{{ p.scoreText(p.plan.state.attackScores[t.attackID]) }}</button>
             </td>
             <td class="combined-defense">{{ p.calculation(t).defense === null ? notRated : p.calculation(t).defense }}</td>
-            <td class="formula-result" :style="{ color: p.resultTone(p.calculation(t).result) }">
+            <td class="formula-result" :style="{ color: p.resultToneFor(p.calculation(t).result) }">
               {{ p.calculation(t).result === null ? notRated : p.calculation(t).result }}
+              <small v-if="p.notRatedReason(t)" class="not-rated-reason">{{ p.notRatedReason(t) }}</small>
             </td>
           </tr>
         </tbody>
@@ -181,7 +199,6 @@ const onFormula = () => p.changed();
     <div class="report-tools">
       <button @click="p.downloadPlan()"><AwIcon name="download" />{{ ui.tr('Download plan JSON', 'تنزيل الخطة JSON') }}</button>
       <button @click="p.printReport()">{{ ui.tr('Print / PDF', 'طباعة / PDF') }}</button>
-      <label><input v-model="p.colorBlind" type="checkbox" @change="p.preference()" />{{ ui.tr('Color Blind Friendly', 'ملائم لعمى الألوان') }}</label>
     </div>
   </section>
 </template>

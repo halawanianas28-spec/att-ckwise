@@ -8,6 +8,7 @@ import { type D3fendEvidence, isD3fendId } from '~/utils/d3fend-data';
 import type { Plan, PlanView } from '~/utils/plan-file';
 import { scoreStyle, validScore } from '~/utils/planning-state';
 import { calculateRisk } from '~/utils/risk-calculation';
+import { higherIsBetter, normalizeFormula, isSubtraction, riskFormulas, usesImplementation, usesWeights, validWeight } from '~/utils/risk-formulas';
 
 export type DefenseSource = 'attack' | 'd3fend' | 'custom';
 
@@ -37,14 +38,6 @@ export interface ScoreEditor {
 
 const USER_DEFINED = 'User-defined mapping · Not an official ATT&CK relationship';
 
-function readColorBlind(): boolean {
-  try {
-    return localStorage.getItem('attackwise-color-blind') === 'true';
-  } catch {
-    return false;
-  }
-}
-
 export function createPlanner(plan: Plan, domain: AttackDomain) {
   const ui = useUi();
   const ws = useWorkspace();
@@ -58,7 +51,6 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
     columnLimits: {} as Record<string, number>,
     expanded: new Set<string>(),
     chartHover: null as number | null,
-    colorBlind: readColorBlind(),
     storageMessage: '',
     exportMessage: '',
     editor: null as ScoreEditor | null,
@@ -263,7 +255,7 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
   });
 
   const evidenceText = (e: D3fendEvidence) =>
-    [ui.tr('Defense ', 'الدفاع ') + (e.defenseRelation || '—'), ui.tr('attack ', 'الهجوم ') + (e.offensiveRelation || '—'), e.artifact || ui.tr('artifact not specified', 'الأداة غير محددة')].join(' · ');
+    [ui.tr('Defense ', 'الدفاع ') + (e.defenseRelation ? ui.rel(e.defenseRelation) : '—'), ui.tr('attack ', 'الهجوم ') + (e.offensiveRelation ? ui.rel(e.offensiveRelation) : '—'), e.artifact ? ui.artifact(e.artifact) : ui.tr('artifact not specified', 'الأثر غير محدد')].join(' · ');
 
   /** Shown when the selected technique has no D3FEND relation (absence of a mapping ≠ absence of a defense). */
   const d3fendNote = computed(() => {
@@ -311,11 +303,64 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
   const calculation = (t: Technique) =>
     calculateRisk(
       S().attackScores[t.attackID],
-      selectedMappedDefenses(t).map((m) => S().defenseScores[m.id]),
-      S().riskFormula,
+      selectedMappedDefenses(t).map((m) => ({
+        score: S().defenseScores[m.id],
+        weight: S().defenseWeights[m.id],
+        implementation: S().ratings[t.attackID]?.[m.id],
+      })),
+      formula.value,
     );
   const residual = (t: Technique): number | null => calculation(t).risk;
-  const formulaText = computed(() => (S().riskFormula === 'sum' ? 'A − sum(D)' : S().riskFormula === 'average' ? 'A − mean(D)' : 'A − max(D)'));
+  /** The active formula; an id left over from an older version is repaired to the default. */
+  const formula = computed(() => {
+    const f = normalizeFormula(S().riskFormula);
+    if (f !== S().riskFormula) S().riskFormula = f;
+    return f;
+  });
+  /** Why an attack shows Not Rated, or an empty string. */
+  const notRatedReason = (t: Technique) => {
+    const missing = calculation(t).missing;
+    return missing === 'attack' ? ui.tr('Score the attack', 'قيّم الهجوم') : missing === 'defense' ? ui.tr('Score its defenses', 'قيّم دفاعاته') : '';
+  };
+  const formulaText = computed(() => riskFormulas[formula.value].expression);
+  const formulaName = computed(() => {
+    const f = riskFormulas[formula.value];
+    return ui.tr(f.en, f.ar);
+  });
+  const formulaHint = computed(() => {
+    const f = riskFormulas[formula.value];
+    return ui.tr(f.hintEn, f.hintAr);
+  });
+  /** True for "Defense − Attack": a higher result means more protection. */
+  const formulaHigherIsBetter = computed(() => higherIsBetter(formula.value));
+  const formulaUsesWeights = computed(() => usesWeights(formula.value));
+  const formulaUsesImplementation = computed(() => usesImplementation(formula.value));
+
+  /** Importance weight (1–10) for a defense; invalid input restores the saved value. */
+  function setDefenseWeight(id: string, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const value = Number(input.value);
+    if (!validWeight(value)) {
+      input.value = String(S().defenseWeights[id] ?? 1);
+      return;
+    }
+    if (value === 1) delete S().defenseWeights[id];
+    else S().defenseWeights[id] = value;
+    changed();
+  }
+
+  /**
+   * Implementation level for one attack–defense pair. The defense stays explicitly selected, so
+   * "not implemented" keeps it in the weight total instead of deselecting it (legacy rating behaviour).
+   */
+  function setImplementation(attackID: string, id: string, event: Event) {
+    const value = (event.target as HTMLSelectElement).value;
+    const s = S();
+    (s.defenseSelections[attackID] ??= {})[id] = true;
+    if (value === 'full' || value === 'partial' || value === 'none') (s.ratings[attackID] ??= {})[id] = value;
+    else if (s.ratings[attackID]) delete s.ratings[attackID][id];
+    changed();
+  }
 
   const scoredTactics = computed(() =>
     tactics
@@ -332,13 +377,18 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
       })
       .filter((t) => t.total),
   );
-  const chartMinimum = computed(() => Math.min(-10, ...scoredTactics.value.filter((t) => t.result !== null).map((t) => Math.floor((t.result as number) / 5) * 5)));
+  const chartMinimum = computed(() => Math.min(isSubtraction(formula.value) ? -10 : 0, ...scoredTactics.value.filter((t) => t.result !== null).map((t) => Math.floor((t.result as number) / 5) * 5)));
   const chartPosition = (value: number) => ((value - chartMinimum.value) / (10 - chartMinimum.value)) * 100;
   const chartWidth = (value: number) => (Math.abs(value) / (10 - chartMinimum.value)) * 100;
   const chartTicks = computed(() => Array.from({ length: 5 }, (_, i) => Math.round((chartMinimum.value + ((10 - chartMinimum.value) * i) / 4) * 100) / 100));
+  /** Colour for a remaining-risk value on the 0–10 scale (lower = safer). */
   const resultTone = (value: number | null) => (value === null ? 'var(--muted-foreground)' : value <= 3 ? 'var(--success)' : value <= 6 ? 'var(--warning)' : 'var(--danger)');
+  /** Converts a displayed formula result to remaining risk (Defense − Attack is read the other way round). */
+  const riskOfResult = (value: number | null) => (value === null ? null : formulaHigherIsBetter.value ? -value : value);
+  /** Colour for a displayed formula result, correct for every formula. */
+  const resultToneFor = (value: number | null) => resultTone(riskOfResult(value));
   const resultLabel = (t: Technique) => {
-    const value = calculation(t).result;
+    const value = calculation(t).risk;
     return value === null
       ? ui.tr('Not Rated', 'غير مقيّم')
       : value <= 0
@@ -503,6 +553,7 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
     s.customDefenses = s.customDefenses.filter((m) => m.id !== id);
     s.selectedDefenses = s.selectedDefenses.filter((value) => value !== id);
     delete s.defenseScores[id];
+    delete s.defenseWeights[id];
     s.standaloneDefenses = s.standaloneDefenses.filter((value) => value !== id);
     delete s.manualDefenseMappings[id];
     delete s.defenseStatus[id];
@@ -515,14 +566,6 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
   }
 
   /* ----------------------------------------------------------------- report */
-
-  function preference() {
-    try {
-      localStorage.setItem('attackwise-color-blind', String(local.colorBlind));
-    } catch {
-      local.storageMessage = 'Preference applies this session; browser storage is unavailable.';
-    }
-  }
 
   function printReport() {
     window.print();
@@ -552,18 +595,19 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
           ctx.fillStyle = '#e2e8f0';
           ctx.fillText(t.name, 20, y + 18);
           if (t.result !== null) {
-            ctx.fillStyle = t.result <= 3 ? '#10b981' : t.result <= 6 ? '#f59e0b' : '#f43f5e';
+            const r = riskOfResult(t.result) as number;
+            ctx.fillStyle = r <= 3 ? '#10b981' : r <= 6 ? '#f59e0b' : '#f43f5e';
             ctx.fillRect(350 + chartPosition(Math.min(0, t.result)) * 7.5, y, Math.max(2, chartWidth(t.result) * 7.5), 24);
           }
           ctx.fillStyle = '#e2e8f0';
-          ctx.fillText(t.result === null ? 'Not Rated' : String(t.result), 1120, y + 18);
+          ctx.fillText(t.result === null ? ui.tr('Not Rated', 'غير مقيّم') : String(t.result), 1120, y + 18);
         });
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (blob) chart = { data: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height };
       }
       const notRated = ui.tr('Not Rated', 'غير مقيّم');
       await exportDocx({
-        formula: formulaText.value,
+        formula: formulaName.value,
         riskIndex: riskIndex.value,
         chart,
         lang: ui.lang,
@@ -585,13 +629,13 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
             ' | D: ' +
             (calculation(t).defense ?? notRated) +
             ' | ' +
-            formulaText.value +
+            formulaName.value +
             ' = ' +
             (calculation(t).result ?? notRated),
           tactic: tacticNames(t),
           status: resultLabel(t),
           defenses: selectedMappedDefenses(t)
-            .map((m) => m.attackID + ' ' + ui.name(m) + ' — ' + defenseScoreText(S().defenseScores[m.id]))
+            .map((m) => (m.source === 'custom' ? ui.tr('Custom', 'مخصص') : m.attackID) + ' ' + ui.name(m) + ' — ' + defenseScoreText(S().defenseScores[m.id]))
             .join('; '),
         })),
         recommendations: attacks.value.filter((t) => statusOf(t) !== 'covered').map((t) => ui.tr('Review defenses for ', 'مراجعة الدفاعات للتقنية ') + t.attackID + ' ' + ui.name(t)),
@@ -620,6 +664,14 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
     editingDefense,
     d3fendNote,
     formulaText,
+    formulaName,
+    formulaHint,
+    notRatedReason,
+    riskFormulas,
+    formulaUsesWeights,
+    formulaUsesImplementation,
+    setDefenseWeight,
+    setImplementation,
     scoredTactics,
     chartTicks,
     unscoredAttacks,
@@ -656,6 +708,8 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
     chartPosition,
     chartWidth,
     resultTone,
+    resultToneFor,
+    formulaHigherIsBetter,
     resultLabel,
     plainDescription,
     validScore,
@@ -672,7 +726,6 @@ export function createPlanner(plan: Plan, domain: AttackDomain) {
     saveCustom,
     editCustom,
     deleteCustom,
-    preference,
     printReport,
     exportWord,
     downloadPlan,

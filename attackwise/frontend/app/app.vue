@@ -3,6 +3,16 @@ const ui = useUi();
 const { workspace, active, importFile } = useWorkspace();
 const { attack } = useAttack();
 
+// Keep <html> lang/dir/theme in sync with the saved preference. Doing it through useHead
+// stops Nuxt's head manager from overwriting them with a static default after mount.
+useHead({
+  htmlAttrs: {
+    lang: () => ui.lang,
+    dir: () => (ui.lang === 'ar' ? 'rtl' : 'ltr'),
+    'data-attackwise-theme': () => ui.theme,
+  },
+});
+
 async function onFile(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -12,7 +22,7 @@ async function onFile(event: Event) {
 </script>
 
 <template>
-  <div class="attackwise">
+  <div class="attackwise" :class="{ 'is-home': !active }">
     <AppHeader />
     <p v-if="workspace.notice" class="wise-banner" role="status">{{ workspace.notice }}</p>
 

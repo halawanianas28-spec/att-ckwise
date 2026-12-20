@@ -9,6 +9,8 @@
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck",
     "test:e2e": "playwright test",
+    "test:formulas": "nuxt generate && playwright test -c playwright.audit.config.ts risk-calculation planner",
+    "test:arabic": "nuxt generate && playwright test -c playwright.audit.config.ts arabic-audit",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

@@ -1,3 +1,5 @@
+import { DEFAULT_FORMULA, normalizeFormula, validWeight, type RiskFormula } from './risk-formulas';
+
 export interface CustomDefense {
     id: string;
     name: string;
@@ -14,7 +16,9 @@ export class PlanningState {
     defenseSelections: Record<string, Record<string, boolean>> = {};
     standaloneDefenses: string[] = [];
     manualDefenseMappings: Record<string, string[]> = {};
-    riskFormula: 'strongest' | 'average' | 'sum' = 'strongest';
+    /** Importance weight per defense (1–10), shared across all attacks it is linked to. Missing = 1. */
+    defenseWeights: Record<string, number> = {};
+    riskFormula: RiskFormula = DEFAULT_FORMULA;
     finalized = false;
 }
 export function validScore(value: unknown): value is number {
@@ -61,6 +65,7 @@ export function restorePlanning(value: any): PlanningState {
     }
     if (Array.isArray(value?.standaloneDefenses)) state.standaloneDefenses = value.standaloneDefenses.filter((id: unknown) => typeof id === 'string');
     for (const [id, targets] of Object.entries(value?.manualDefenseMappings || {})) if (Array.isArray(targets)) state.manualDefenseMappings[id] = targets.filter(t => typeof t === 'string');
-    if (['strongest','average','sum'].includes(value?.riskFormula)) state.riskFormula = value.riskFormula;
+    for (const [id, weight] of Object.entries(value?.defenseWeights || {})) if (validWeight(weight)) state.defenseWeights[id] = weight;
+    state.riskFormula = normalizeFormula(value?.riskFormula);
     return state;
 }

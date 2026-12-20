@@ -1363,3 +1363,152 @@
 .wise-planning .custom-editor #custom-score {
   width: 100px;
 }
+/* ---- Tactic filter bar ---- */
+.wise-planning .tactic-pills {
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.wise-planning .tactic-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.wise-planning .tactic-pills button.selected {
+  border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--foreground);
+}
+.wise-planning .tactic-pills b {
+  min-width: 18px;
+  text-align: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.wise-planning .tactic-pills .active-filter {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.wise-planning .tactic-heading > div > span {
+  margin-inline-start: auto;
+}
+
+/* ---- Formula settings inside the report table (weights / implementation) ---- */
+.wise-planning .report-table .formula-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.wise-planning .report-table .formula-setting input {
+  width: 64px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.wise-planning .report-table .formula-setting select {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.wise-planning .report-table .formula-setting input:invalid {
+  border-color: var(--danger);
+}
+.wise-planning .formula-hint {
+  margin: 10px 2px 0;
+  font-size: 13px;
+  color: var(--foreground);
+}
+.wise-planning .formula-toolbar select {
+  max-width: 100%;
+}
+
+/* Formula expression box next to the formula picker */
+.wise-planning .formula-toolbar .formula-expression {
+  flex: 1;
+  min-width: 260px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+/* Defenses always visible in the report table (no collapse) */
+.wise-planning .report-defenses {
+  display: grid;
+  gap: 8px;
+}
+.wise-planning .report-defenses p {
+  margin: 0;
+  font-size: 12px;
+}
+.wise-planning .report-defenses .no-defense {
+  color: var(--muted-foreground);
+}
+
+/* ---- Compact risk-formula bar ---- */
+.wise-planning .formula-bar {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+}
+.wise-planning .formula-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wise-planning .formula-row label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.wise-planning .formula-row select {
+  width: auto;
+  min-width: 220px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.wise-planning .formula-row .formula-expression {
+  font: 12px/1 var(--aw-mono);
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent);
+  padding: 8px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.wise-planning .formula-bar .formula-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--foreground);
+}
+.wise-planning .formula-bar .report-method {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.wise-planning .formula-result .not-rated-reason {
+  display: block;
+  font: 11px var(--aw-font);
+  color: var(--warning);
+}
+@media (max-width: 600px) {
+  .wise-planning .formula-row select { min-width: 0; width: 100%; }
+  .wise-planning .formula-row .formula-expression { white-space: normal; }
+}
+.wise-planning .formula-bar .method-line {
+  display: block;
+  unicode-bidi: plaintext;
+}
